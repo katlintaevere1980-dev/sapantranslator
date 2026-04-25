@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sapan Translator+</title>
+
+<style>
+body {
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: 'Segoe UI', sans-serif;
+    color: white;
+    background: #0f172a;
+    transition: 0.3s;
+}
+
+/* container */
+.container {
+    width: 90%;
+    max-width: 850px;
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(15px);
+    border-radius: 20px;
+    padding: 25px;
+    position: relative;
+}
+
+h1 { text-align:center; }
+
+textarea {
+    width: 100%;
+    height: 120px;
+    padding: 15px;
+    border-radius: 12px;
+    border: none;
+    resize: none;
+    font-size: 16px;
+    background: rgba(255,255,255,0.08);
+    color: inherit;
+    outline: none;
+}
+
+/* buttons */
+button {
+    margin: 6px 5px 0 0;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: none;
+    background: #ae00ff;
+    color: white;
+    cursor: pointer;
+}
+
+/* TOP LEFT MENU */
+.left-menu {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 999;
+}
+
+.left-menu button {
+    background: #00d9ff;
+    color: black;
+}
+
+/* POPUPS */
+.popup {
+    display: none;
+    position: fixed;
+    top:0;left:0;
+    width:100%;
+    height:100%;
+    background: rgba(0,0,0,0.7);
+    justify-content:center;
+    align-items:center;
+}
+
+.popup-content {
+    background:#111827;
+    padding:20px;
+    border-radius:15px;
+    width:350px;
+    max-height:70vh;
+    overflow-y:auto;
+}
+
+.item {
+    padding:5px 0;
+    border-bottom:1px solid rgba(255,255,255,0.1);
+}
+
+/* color picker */
+.colorBox {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    background: rgba(255,255,255,0.1);
+    padding: 10px;
+    border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- 🎨 COLOR PICKER -->
+<div class="colorBox">
+<label>BG Color</label><br>
+<input type="color" onchange="changeBG(this.value)">
+</div>
+
+<!-- 📍 LEFT MENU -->
+<div class="left-menu">
+<button onclick="toggleLetters()">📖 Letters</button>
+<button onclick="toggleWords()">📚 Words</button>
+</div>
+
+<div class="container">
+
+<h1>✨ Sapan Translator+</h1>
+
+<textarea id="input" placeholder="Type here..."></textarea>
+<textarea id="output" readonly></textarea>
+
+<br>
+
+<button onclick="copyText()">📋 Copy</button>
+<button onclick="speakEnglish()">🔊 Speak English</button>
+<button onclick="speakSapan()">🔊 Speak Sapan</button>
+
+</div>
+
+<!-- LETTERS -->
+<div class="popup" id="lettersPopup" onclick="toggleLetters()">
+<div class="popup-content" onclick="event.stopPropagation()">
+<h2>Letters</h2>
+<div id="lettersBox"></div>
+</div>
+</div>
+
+<!-- WORDS -->
+<div class="popup" id="wordsPopup" onclick="toggleWords()">
+<div class="popup-content" onclick="event.stopPropagation()">
+<h2>Words</h2>
+<input id="search" oninput="renderWords()" placeholder="Search..." style="width:100%;padding:8px;">
+<div id="wordsBox"></div>
+</div>
+</div>
+
+<script>
+
+const input=document.getElementById("input");
+const output=document.getElementById("output");
+
+/* MAP */
+const map={
+a:"a",b:"byi",c:"kâ",d:"la",e:"e",f:"fe",g:"gyu",
+h:"nua",i:"pi",j:"pu",k:"mâi",l:"lu",m:"na",n:"mba",
+o:"o",p:"pe",q:"wei",r:"ša",s:"Þu",t:"tö",u:"u",
+v:"mla",w:"wu",x:"ski",y:"gya",z:"zu"
+};
+
+const rev={};
+for(let k in map) rev[map[k]]=k;
+
+/* translate */
+input.addEventListener("input",()=>{
+let r="";
+for(let c of input.value.toLowerCase()) r+=map[c]||c;
+output.value=r;
+});
+
+/* COPY */
+function copyText(){
+output.select();
+document.execCommand("copy");
+}
+
+/* 🎨 BACKGROUND COLOR */
+function changeBG(color){
+document.body.style.background=color;
+}
+
+/* SPEECH */
+let voices=[];
+speechSynthesis.onvoiceschanged=()=>voices=speechSynthesis.getVoices();
+
+function speakEnglish(){
+let s=new SpeechSynthesisUtterance(input.value);
+s.voice=voices.find(v=>v.lang.includes("en"))||voices[0];
+speechSynthesis.cancel();
+speechSynthesis.speak(s);
+}
+
+function speakSapan(){
+let t=output.value
+.replace(/ö/g,"u")
+.replace(/â/g,"a")
+.replace(/š/g,"sh")
+.replace(/Þ/g,"th");
+
+let s=new SpeechSynthesisUtterance(t);
+s.voice=voices.find(v=>v.lang.includes("id"))||voices[0];
+s.rate=1.05;
+speechSynthesis.cancel();
+speechSynthesis.speak(s);
+}
+
+/* 📖 LETTERS */
+const lettersPopup=document.getElementById("lettersPopup");
+const lettersBox=document.getElementById("lettersBox");
+
+for(let k in map){
+lettersBox.innerHTML+=`<div class="item">${k} → ${map[k]}</div>`;
+}
+
+function toggleLetters(){
+lettersPopup.style.display=lettersPopup.style.display==="flex"?"none":"flex";
+}
+
+/* 📚 WORDS */
+const wordsPopup=document.getElementById("wordsPopup");
+const wordsBox=document.getElementById("wordsBox");
+
+const base=["hello","good","bad","yes","no","water","food","home","friend","love"];
+let words=[];
+for(let i=0;i<50;i++) words=words.concat(base);
+
+function translateWord(w){
+let r="";
+for(let c of w) r+=map[c]||c;
+return r;
+}
+
+function renderWords(){
+let q=document.getElementById("search").value.toLowerCase();
+wordsBox.innerHTML="";
+words.forEach(w=>{
+let t=translateWord(w);
+if(w.includes(q)||t.includes(q)){
+wordsBox.innerHTML+=`<div class="item">${w} → ${t}</div>`;
+}
+});
+}
+
+function toggleWords(){
+if(wordsPopup.style.display==="flex"){
+wordsPopup.style.display="none";
+}else{
+wordsPopup.style.display="flex";
+renderWords();
+}
+}
+
+</script>
+
+</body>
+</html>
